@@ -21,11 +21,11 @@ public class HbmRun {
             MarkCar almera = MarkCar.of("Almera");
             MarkCar quashqai = MarkCar.of("Quashqai");
 
-            session.save(xTrail);
-            session.save(juke);
-            session.save(navaro);
-            session.save(almera);
-            session.save(quashqai);
+            session.persist(xTrail);
+            session.persist(juke);
+            session.persist(navaro);
+            session.persist(almera);
+            session.persist(quashqai);
 
             ModelCar nissan = ModelCar.of("Nissan");
             nissan.addMark(xTrail);
@@ -34,7 +34,7 @@ public class HbmRun {
             nissan.addMark(almera);
             nissan.addMark(quashqai);
 
-            session.save(nissan);
+            session.persist(nissan);
 
             session.getTransaction().commit();
             session.close();

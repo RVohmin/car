@@ -6,10 +6,10 @@ import org.hibernate.Transaction;
 import org.hibernate.boot.MetadataSources;
 import org.hibernate.boot.registry.StandardServiceRegistry;
 import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
-import org.hibernate.criterion.Restrictions;
 
-import javax.management.Query;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
 
 public class HbmCarLogic {
@@ -47,18 +47,21 @@ public class HbmCarLogic {
     // Engine Section methods
 
     public Integer createEngine(Engine engine) {
-        return (Integer) execute(session -> session.save(engine));
+        return execute(session -> {
+            session.persist(engine);
+            return engine.getId();
+        });
     }
 
     public List<Engine> findAllEngines() {
         return execute(
-                session -> session.createQuery("from Engine").list()
+                session -> session.createQuery("from Engine", Engine.class).getResultList()
         );
     }
 
     void update(int id, Engine engine) {
         execute(session -> {
-            session.update(String.valueOf(id), engine);
+            session.merge(engine);
             return null;
         });
     }
@@ -72,25 +75,32 @@ public class HbmCarLogic {
     public void deleteEngine(Engine engine) {
         execute(
                 session -> {
-                    session.delete(engine);
+                    session.remove(engine);
                     return null;
                 });
     }
 
     // Car Section methods
     public Integer createCar(Car car) {
-        return (Integer) execute(session -> session.save(car));
+        return execute(session -> {
+            Engine engine = car.getEngine();
+            if (engine != null && engine.getId() != 0) {
+                car.setEngine(session.merge(engine));
+            }
+            session.persist(car);
+            return car.getId();
+        });
     }
 
     public List<Car> findAllCars() {
         return execute(
-                session -> session.createQuery("from Car").list()
+                session -> session.createQuery("from Car", Car.class).getResultList()
         );
     }
 
     void update(int id, Car car) {
         execute(session -> {
-            session.update(String.valueOf(id), car);
+            session.merge(car);
             return null;
         });
     }
@@ -104,25 +114,38 @@ public class HbmCarLogic {
     public void deleteCar(Car car) {
         execute(
                 session -> {
-                    session.delete(car);
+                    session.remove(car);
                     return null;
                 });
     }
 
     // Drivers Section methods
     public Integer createDriver(Driver driver) {
-        return (Integer) execute(session -> session.save(driver));
+        final Set<Car> original = driver.getCars();
+        final Set<Car> refs = new HashSet<>();
+        Integer id = execute(session -> {
+            // persist-каскад не принимает detached-сущности: подменяем уже сохранённые машины на managed-копии
+            for (Car car : original) {
+                refs.add(car.getId() == 0 ? car : session.find(Car.class, car.getId()));
+            }
+            driver.setCars(refs);
+            session.persist(driver);
+            return driver.getId();
+        });
+        driver.setCars(original);
+        return id;
     }
+
 
     public List<Driver> findAllDrivers() {
         return execute(
-                session -> session.createQuery("from Driver").list()
+                session -> session.createQuery("from Driver", Driver.class).getResultList()
         );
     }
 
     void update(int id, Driver driver) {
         execute(session -> {
-            session.update(String.valueOf(id), driver);
+            session.merge(driver);
             return null;
         });
     }
@@ -136,7 +159,7 @@ public class HbmCarLogic {
     public void deleteDriver(Driver driver) {
         execute(
                 session -> {
-                    session.delete(driver);
+                    session.remove(driver);
                     return null;
                 });
     }

@@ -12,7 +12,7 @@
         <property name="hibernate.connection.pool_size">1</property>
         <property name="hibernate.current_session_context_class">thread</property>
         <property name="hibernate.show_sql">false</property>
-        <property name="hibernate.dialect">org.hibernate.dialect.PostgreSQL10Dialect</property>
+        <property name="hibernate.dialect">org.hibernate.dialect.PostgreSQLDialect</property>
 <!--        <mapping class="persistence.MarkCar"/>-->
 <!--        <mapping class="persistence.ModelCar"/>-->
         <mapping class="persistence.Engine"/>
